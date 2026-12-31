@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Selamat Tahun Baru 2027</title>
+<meta name="description" content="Hitung mundur menuju 2027 dengan kembang api. Ketuk layar untuk menyalakannya.">
+<meta property="og:title" content="Selamat Tahun Baru 2027">
+<meta property="og:description" content="Ada ucapan tahun baru untukmu. Ketuk layar untuk menyalakan kembang api.">
+<meta name="theme-color" content="#05070d">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Mono:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
+body{margin:0;color-scheme:dark;background:#05070d;color:#fff1d6;font:16px/1.5 "Red Hat Display",system-ui,sans-serif;overflow:hidden}
+button{font:700 16px/1 "Red Hat Display",system-ui,sans-serif;color:inherit;min-height:44px;padding:0 16px;border:0;border-radius:8px;background:#141c2dd9;cursor:pointer}
+button:hover{background:#22304b}
+button:focus-visible{outline:3px solid #ffc861;outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+#app{height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#adegan{position:relative;overflow:hidden;touch-action:manipulation}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#jam{position:absolute;top:18px;left:0;right:0;text-align:center;font:600 18px/1 "Red Hat Mono",monospace;text-shadow:0 0 8px #05070d,0 0 4px #05070d;pointer-events:none}
+#pesan{position:absolute;left:12px;right:12px;text-align:center;pointer-events:none;text-shadow:0 0 14px #05070d,0 0 6px #05070d,0 2px 3px #05070d}
+#pesan b{display:block;font-weight:900;font-size:clamp(26px,1em,64px);line-height:1.1}
+#pesan span{display:block;font-weight:700;font-size:clamp(16px,.5em,30px);overflow-wrap:anywhere}
+#pesan strong{display:block;margin-top:.1em;color:#ffd98c;font-weight:900;font-size:clamp(20px,.78em,50px);line-height:1.2;text-wrap:balance}
+#pesan strong.ada{animation:muncul .7s ease-out}
+@keyframes muncul{from{opacity:0;transform:translateY(14px) scale(.85)}}
+#tombol{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#buka{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:0 20px 9vh;text-align:center}
+#buka p{margin:0;text-wrap:balance;font-size:20px;font-weight:700;text-shadow:0 0 10px #05070d,0 0 5px #05070d;overflow-wrap:anywhere}
+#buka button{background:#fff1d6;color:#10131c;font-size:19px;min-height:54px;padding:0 34px}
+#buka button:hover{background:#ffd98c}
+#panel{height:25vh;background:#070b14;overflow:hidden;font:13px/1.55 "Red Hat Mono",monospace;color:#d5dceb;padding:10px 14px}
+#panel div{white-space:pre;overflow:hidden;min-height:1.55em}
+#panel i{font-style:normal}
+.k{color:#ff8f7a}.s{color:#a8dc8c}.n{color:#ffc861}.c{color:#7f8da8}
+/* isi selalu sama; saat layar mendatar, panel kode pindah ke samping */
+@media(orientation:landscape){
+ #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) auto}
+ #panel{height:auto;width:min(36vw,560px)}
+}
+@media(orientation:landscape) and (min-width:900px) and (min-height:500px){#panel{padding:18px 20px;font-size:14px}}
+@media(max-width:359px){#tombol{gap:5px}#tombol button{font-size:14px;padding:0 11px}}
+@media(max-height:480px){
+ #jam{top:10px;font-size:15px}#tombol{bottom:8px;gap:6px}#tombol button{font-size:14px;padding:0 12px}
+ #pesan b{font-size:24px}#pesan strong{font-size:19px}#pesan span{font-size:15px}
+ #buka{padding-bottom:12px;gap:8px}#buka p{font-size:17px}#buka button{min-height:46px;font-size:17px}
+}
+</style>
+<main id="app">
+  <div id="adegan">
+    <canvas id="layar" role="img" aria-label="Angka 2026 berubah menjadi 2027 dengan kembang api di atas laut, tersusun dari karakter teks"></canvas>
+    <div id="jam"></div>
+    <div id="pesan"><b id="ucapan"></b><span id="nama" hidden></span><strong id="harapan" aria-live="polite"></strong></div>
+    <div id="tombol" hidden>
+      <button id="lihat">Tutup kode</button>
+    </div>
+    <div id="buka">
+      <p id="untuk">Ada ucapan tahun baru untukmu</p>
+      <button id="mulai">Buka</button>
+    </div>
+  </div>
+  <audio id="lagu" loop preload="auto"></audio>
+  <div id="panel" aria-hidden="true"></div>
+</main>
+
+<script>
+{
+// ───────────── yang boleh diubah ─────────────
+const TAHUN_LAMA = '2026', TAHUN_BARU = '2027';
+const PESAN = 'Selamat Tahun Baru';
+const HARAPAN = 'Wish us luck in 2027';   // muncul pada ketukan pertama, lalu menetap
+const PENGIRIM = '';            // misalnya 'Noval' -> tampil "dari Noval"
+const LAGU = 'lagu.mp3';        // file lagu, diletakkan di samping index.html
+const MULAI_LAGU = 0;           // lagu diputar mulai detik ke berapa
+const TENGAH_MALAM = new Date(+TAHUN_BARU, 0, 1);   // 00:00:00 menurut jam perangkat pengunjung
+// ─────────────────────────────────────────────
+
+const $ = id => document.getElementById(id);
+const TANGGA = " .':-~=+*xoXO#%@", HURUF = TANGGA + '0123456789';
+const EMAS = [1, .72, .3], PUTIH = [1, .95, .85];
+const WARNA = [EMAS, [1, .28, .34], [.38, .62, 1], [.35, 1, .62], [.8, .45, 1], PUTIH];
+const acak = (a = 0, b = 1) => a + Math.random() * (b - a);
+const halus = (x, a, b) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const layar = $('layar');
+const gl = layar.getContext('webgl2', { antialias: false, alpha: false });
+let L = 0, H = 0, sx = 6, sy = 9, kol = 0, bar = 0, laut = 0, skala = 1;
+let langit, sel, latar = {}, roket = [], serpih = [];
+// t = waktu acara, T = titik tengah malam pada waktu acara (selalu dihitung dari jam asli)
+const sisaDetik = () => (TENGAH_MALAM - Date.now()) / 1000;
+let T = sisaDetik(), puncak = false;
+let t = 0, alam = 0, jalan = false, berikut = 0, siap = false;
+
+// ───────────── kembang api ─────────────
+function buatRoket(waktu, x, y, radius, warna, jenis = 'bola', naik = 1.1) {
+  const ramai = Math.min(1, Math.max(.45, 28 / (roket.length + 1)));   // makin ramai, makin hemat titik
+  const n = { bola: 460, willow: 280, cincin: 150 }[jenis] * ramai | 0, arah = [];
+  for (let i = 0; i < n; i++) {
+    const a = jenis === 'cincin' ? i / n * 6.283 : acak(0, 6.283);
+    const z = acak(-1, 1), s = Math.sqrt(1 - z * z), k = acak(.9, 1.05);
+    arah.push(jenis === 'cincin' ? [Math.cos(a), Math.sin(a) * .55, 0]
+                                 : [s * Math.cos(a) * k, z * k, acak(0, 6.283)]);
+  }
+  roket.push({ waktu, x, y, radius, warna, jenis, naik, arah, bunyi: false,
+               umur: jenis === 'willow' ? 3.4 : 2.3 });
+}
+
+function taburkan(x, y, terang, w) {
+  const c = x / sx | 0, r = y / sy | 0;
+  if (x < 0 || y < 0 || c >= kol || r >= laut) return;
+  const i = (r * kol + c) * 3;
+  langit[i] += terang * w[0]; langit[i + 1] += terang * w[1]; langit[i + 2] += terang * w[2];
+}
+
+function letuskan(r) {
+  const umur = t - r.waktu, x0 = r.x * L, y0 = r.y * laut * sy, R = r.radius * skala;
+  if (umur < 0 && umur > -r.naik) {            // roket masih naik
+    for (let k = 0; k < 14; k++) {
+      const u = Math.max(0, umur + r.naik - k * .022) / r.naik;
+      const y = laut * sy + (y0 - laut * sy) * (1 - (1 - u) ** 2);
+      taburkan(x0 + 4 * skala * Math.sin(y / 40), y, 1 - k / 15, EMAS);
+    }
+  }
+  if (umur < 0 || umur >= r.umur) return;
+  const willow = r.jenis === 'willow', ekor = willow ? 44 : 22;
+  const pudar = (1 - umur / r.umur) ** 1.3;
+  for (let k = 0; k < ekor; k++) {             // jejak cahaya
+    const lalu = Math.max(0, umur - k * .02);
+    const jarak = R * (1 - Math.exp(-2.9 * lalu));
+    const jatuh = (willow ? 62 : 38) * skala * lalu * lalu;
+    const jejak = (1 - k / ekor) ** 1.5 * .34 * pudar;
+    for (const [ax, ay, fase] of r.arah) {
+      const kelip = .65 + .35 * Math.sin(umur * 26 + fase);
+      const x = x0 + ax * jarak, y = y0 + ay * jarak + jatuh;
+      taburkan(x, y, jejak * kelip, r.warna);
+      if (!k) taburkan(x, y, 1.1 * pudar * kelip, PUTIH);
+    }
+  }
+  if (roket.length > 30) return;
+  // asap ikut terang di sekitar letusan
+  const kuat = .3 * Math.exp(-8 * umur) + .07 * pudar, gx = [];
+  for (let c = 0; c < kol; c++) gx[c] = Math.exp(-(((c * sx - x0) / R) ** 2));
+  for (let b = 0, i = 0; b < laut; b++) {
+    const g = kuat * Math.exp(-(((b * sy - y0) / R) ** 2));
+    for (let c = 0; c < kol; c++, i += 3) {
+      const v = g * gx[c];
+      langit[i] += v * r.warna[0]; langit[i + 1] += v * r.warna[1]; langit[i + 2] += v * r.warna[2];
+    }
+  }
+}
+
+// ───────────── pergantian tahun ─────────────
+function gantiTahun() {
+  const umur = t - T;
+  if (umur < 0) {                              // berdenyut tiap detik
+    const denyut = jalan && umur > -5 ? .15 + .15 * Math.exp(-6 * (umur + 5 - Math.floor(umur + 5))) : .15;
+    return { angka: i => latar.lama[i], bayang: latar.bayangLama, emas: denyut };
+  }
+  if (umur < 1.8) {                            // angka lama jadi percikan
+    const jauh = 1 - Math.exp(-2.5 * umur), redup = (1 - umur / 1.8) ** 1.5;
+    for (const p of serpih)
+      taburkan(p.x + p.vx * jauh, p.y + p.vy * jauh + 130 * skala * umur * umur, redup, EMAS);
+  }
+  const muncul = halus(umur, .25, 1.3);
+  return {
+    angka: i => Math.max(latar.tetap[i], latar.urutan[i] < muncul ? latar.baru[i] : 0),
+    bayang: latar.bayangBaru, emas: halus(umur, 0, .8)
+  };
+}
+
+// ───────────── laut memantulkan langit ─────────────
+function pantulkan() {
+  for (let b = laut; b < bar; b++) {
+    const d = b - laut, asal = Math.max(0, laut - 1 - (d * latar.lipat | 0));
+    for (let c = 0; c < kol; c++) {
+      const ombak = Math.sin(d * 1.7 + alam * 3.1 + c * .11) * (1 + d * .09);
+      const k = Math.min(kol - 1, Math.max(0, c + ombak | 0));
+      const fase = c * .55 + d * 2.3 - alam * 2.2;
+      const riak = .5 + .5 * Math.sin(fase + 2 * Math.sin(c * .13 + alam));
+      const i = (b * kol + c) * 3, j = (asal * kol + k) * 3, m = .22 + .6 * riak, n = 1 + riak * 2;
+      langit[i] = langit[j] * m + .010 * n;
+      langit[i + 1] = langit[j + 1] * m + .022 * n;
+      langit[i + 2] = langit[j + 2] * m + .045 * n;
+    }
+  }
+}
+
+function gambarAdegan() {
+  langit.fill(0);
+  roket.forEach(letuskan);
+  const { angka, bayang, emas } = gantiTahun(), nBar = laut * kol;
+  let rata = 0;
+  for (let i = 0; i < nBar * 3; i++) rata += langit[i];
+  const terang = Math.min(1, rata / (nBar * 3) * 5);
+  const nada = [.62 + .38 * emas, .68 + .12 * emas, .8 - .4 * emas];
+  for (let i = 0, j = 0; i < nBar; i++, j += 3) {
+    const b = i / kol | 0, c = i % kol, biru = 1 + b / bar;
+    let r = langit[j] + .012 * biru, g = langit[j + 1] + .018 * biru, u = langit[j + 2] + .05 * biru;
+    if (latar.bintang[i]) {
+      const k = latar.bintang[i] * (.7 + .3 * Math.sin(alam * 2 + i)) * (1 - terang);
+      r += k; g += k; u += k;
+    }
+    if (latar.pulau[i]) {
+      const k = 1 + 2 * terang;
+      r = r * .1 + .022 * k; g = g * .1 + .032 * k; u = u * .1 + .045 * k;
+    }
+    if (latar.kelong[i] > .35) { const k = 1 + 3 * terang; r = .075 * k; g = .05 * k; u = .03 * k; }
+    const s = latar.lampu[i]; r += s; g += s * .72; u += s * .3;
+    // angka di depan, kembang api di belakangnya
+    const redup = 1 - .88 * bayang[i];
+    const a = angka(i) * (.82 + .18 * Math.sin(c * .063 + b * .15 - alam * 3));
+    langit[j] = r * redup + a * nada[0];
+    langit[j + 1] = g * redup + a * nada[1];
+    langit[j + 2] = u * redup + a * nada[2];
+  }
+  pantulkan();
+  susunKarakter(angka, nBar);
+}
+
+// ───────────── terang -> karakter ─────────────
+const TABEL = new Float32Array(2050);
+for (let i = 0; i < 1025; i++) {
+  const v = 1 - Math.exp(-1.9 * i / 256);
+  TABEL[i * 2] = Math.min(TANGGA.length - 1, v ** .62 * TANGGA.length | 0);
+  TABEL[i * 2 + 1] = v ** .55 * 255;
+}
+function susunKarakter(angka, nBar) {
+  const tahun = t < T ? TAHUN_LAMA : TAHUN_BARU;
+  for (let i = 0, j = 0, p = 0; i < kol * bar; i++, j += 3, p += 4) {
+    const r = langit[j], g = langit[j + 1], b = langit[j + 2], m = Math.max(r, g, b, 1e-6);
+    const q = Math.min(1024, m * 256 | 0) * 2, w = halus(m, 1.2, 4), k = TABEL[q + 1];
+    sel[p] = (r / m * (1 - w) + w) * k;
+    sel[p + 1] = (g / m * (1 - w) + w) * k;
+    sel[p + 2] = (b / m * (1 - w) + w) * k;
+    // badan angka diisi digit tahunnya sendiri
+    sel[p + 3] = i < nBar && angka(i) > .45
+      ? TANGGA.length + +tahun[(i % kol + (i / kol | 0)) % 4] : TABEL[q];
+  }
+}
+
+// ───────────── latar tetap, dibuat ulang saat ukuran berubah ─────────────
+function topeng(gambar) {
+  const c = document.createElement('canvas'); c.width = kol; c.height = bar;
+  const d = c.getContext('2d', { willReadFrequently: true });
+  d.scale(1 / sx, 1 / sy); d.fillStyle = d.strokeStyle = '#fff'; gambar(d);
+  const p = d.getImageData(0, 0, kol, bar).data, a = new Float32Array(kol * bar);
+  for (let i = 0; i < a.length; i++) a[i] = p[i * 4 + 3] / 255;
+  return a;
+}
+function kaburkan(a) {
+  for (const [langkah, n] of [[1, kol], [kol, bar]]) {
+    const h = new Float32Array(a.length);
+    for (let i = 0; i < a.length; i++) {
+      const pos = langkah === 1 ? i % kol : i / kol | 0;
+      for (let k = -4; k <= 4; k++) if (pos + k >= 0 && pos + k < n) h[i] += a[i + k * langkah] / 9;
+    }
+    a = h;
+  }
+  return a.map(v => Math.min(1, v * 2.6));
+}
+function susunLatar() {
+  const kotak = $('adegan').getBoundingClientRect();
+  // lebar angka selalu sekitar 165 karakter, jadi gambarnya sama di layar apa pun
+  const lebarAngka = 1080 * Math.min(kotak.width / 1080, kotak.height / 1296);
+  if (lebarAngka < 20) return;
+  const dpr = Math.max(Math.min(devicePixelRatio || 1, 3), 165 * 5 / lebarAngka);
+  L = Math.round(kotak.width * dpr); H = Math.round(kotak.height * dpr);
+  layar.width = L; layar.height = H;
+  sx = Math.max(5, Math.round(lebarAngka * dpr / 165)); sy = Math.round(sx * 1.5);
+  kol = Math.ceil(L / sx); bar = Math.ceil(H / sy); laut = Math.round(bar * .75);
+  skala = Math.min(L / 1080, H / 1296);
+  langit = new Float32Array(kol * bar * 3); sel = new Uint8Array(kol * bar * 4);
+  const hy = laut * sy, S = skala, ay = hy * .525;
+  const digit = pilih => topeng(d => {
+    d.font = `900 ${375 * S}px "Red Hat Display", "Arial Black", Arial, sans-serif`;
+    d.textAlign = 'center'; d.textBaseline = 'alphabetic';
+    for (let i = 0; i < 4; i++) {
+      const h = pilih(i); if (h) d.fillText(h, L / 2 + (i - 1.5) * 228 * S, ay + 132 * S);
+    }
+  });
+  const sama = i => TAHUN_LAMA[i] === TAHUN_BARU[i];
+  latar.lama = digit(i => TAHUN_LAMA[i]);
+  latar.tetap = digit(i => sama(i) && TAHUN_LAMA[i]);
+  latar.baru = digit(i => !sama(i) && TAHUN_BARU[i]);
+  const pergi = digit(i => !sama(i) && TAHUN_LAMA[i]);
+  latar.bayangLama = kaburkan(latar.lama);
+  latar.bayangBaru = kaburkan(digit(i => TAHUN_BARU[i]));
+  latar.urutan = Float32Array.from(latar.lama, () => Math.random());
+  latar.bintang = Float32Array.from(latar.lama, () => Math.random() < .012 ? acak(.12, .4) : 0);
+  latar.lipat = laut / (bar - laut) * .97;
+
+  serpih = [];
+  let mx = 0, my = 0;
+  pergi.forEach((v, i) => { if (v > .5) { const x = (i % kol + .5) * sx, y = ((i / kol | 0) + .5) * sy; serpih.push({ x, y }); mx += x; my += y; } });
+  mx /= serpih.length || 1; my /= serpih.length || 1;
+  for (const p of serpih) {
+    const k = acak(1, 3.4);
+    p.vx = (p.x - mx) * k + acak(-110, 110) * S; p.vy = (p.y - my) * k + acak(-110, 110) * S;
+  }
+
+  latar.pulau = new Uint8Array(kol * laut);
+  for (let c = 0; c < kol; c++) {
+    const x = c / kol * 180, g = (p, l) => Math.exp(-(((x - p) / l) ** 2));
+    const tinggi = (15 * g(128, 26) + 8 * g(88, 20) + 5 * g(172, 14) + 1.2 * Math.sin(x / 3.1) + .8 * Math.sin(x / 1.3) + 2) * 9 * S / sy;
+    for (let b = Math.max(0, Math.ceil(laut - tinggi)); b < laut; b++) latar.pulau[b * kol + c] = 1;
+  }
+  const kx = L * .19 - 205 * S, X = x => kx + x * S, Y = y => hy + y * S;
+  latar.kelong = topeng(d => {                 // kelong: rumah ikan di atas tiang
+    const kotak = (x, y, x2, y2) => d.fillRect(X(x), Y(y), (x2 - x) * S, (y2 - y) * S);
+    kotak(70, -62, 330, -50); kotak(120, -122, 236, -60);
+    for (let p = 78; p < 330; p += 36) kotak(p, -60, p + 7, 0);
+    d.beginPath(); d.moveTo(X(100), Y(-118)); d.lineTo(X(178), Y(-172)); d.lineTo(X(256), Y(-118)); d.fill();
+    d.lineWidth = 8 * S; d.beginPath(); d.moveTo(X(300), Y(-60)); d.lineTo(X(300), Y(-186)); d.lineTo(X(392), Y(-84)); d.stroke();
+  });
+  latar.lampu = new Float32Array(kol * bar);
+  const lampu = [[X(178), Y(-88)], [X(300), Y(-192)], ...[.59, .73, .79, .91].map(f => [L * f, hy - 6 * S])];
+  const lebar = Math.max(150 * S * S, sx * sx * 3);
+  for (let i = 0; i < kol * laut; i++) for (const [x, y] of lampu)
+    latar.lampu[i] += .9 * Math.exp(-((((i % kol) + .5) * sx - x) ** 2 + (((i / kol | 0) + .5) * sy - y) ** 2) / lebar);
+
+  $('pesan').style.top = (ay + 165 * S) / dpr + 'px';
+  $('pesan').style.fontSize = 60 * S / dpr + 'px';
+  siapkanGL();
+  siap = true;
+  gambarAdegan(); tampilkan();                 // langsung digambar, tanpa kedip saat layar diputar
+  $('panel').scrollTop = 1e6;
+}
+
+// ───────────── WebGL: mencap karakter ke layar ─────────────
+let prog, texSel, texHuruf, ctxOk = !!gl;
+function buatProgram() {
+  const vs = `#version 300 es
+  void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+  const fs = `#version 300 es
+  precision highp float;uniform sampler2D G,A;uniform vec2 U,C,K;uniform float kilat;out vec4 o;
+  void main(){
+    vec2 p=vec2(gl_FragCoord.x,U.y-gl_FragCoord.y);ivec2 c=ivec2(floor(p/C));
+    vec4 s=texelFetch(G,c,0);int n=int(s.a*255.+.5);
+    vec2 q=floor(p-vec2(c)*C);
+    float tinta=texelFetch(A,ivec2(n*int(C.x)+int(q.x),int(q.y)),0).r;
+    vec3 pendar=vec3(0);
+    for(int i=0;i<16;i++){float a=float(i)*2.4,r=sqrt(float(i)+.5)*1.15;
+      pendar+=texture(G,(p/C+vec2(cos(a)*1.5,sin(a))*r)/K).rgb;}
+    vec3 w=s.rgb*tinta*1.2+pendar/16.*.26+kilat*vec3(1,.85,.6);
+    o=vec4(w,1);}`;
+  prog = gl.createProgram();
+  for (const [j, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const h = gl.createShader(j); gl.shaderSource(h, s); gl.compileShader(h);
+    if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(h));
+    gl.attachShader(prog, h);
+  }
+  gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindVertexArray(gl.createVertexArray());
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.uniform1i(gl.getUniformLocation(prog, 'G'), 0);
+  gl.uniform1i(gl.getUniformLocation(prog, 'A'), 1);
+}
+function tekstur(unit, lama, saring) {
+  if (lama) gl.deleteTexture(lama);
+  const x = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, x);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, saring);
+  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  return x;
+}
+function siapkanGL() {
+  const c = document.createElement('canvas'); c.width = sx * HURUF.length; c.height = sy;
+  const d = c.getContext('2d');
+  d.fillStyle = '#000'; d.fillRect(0, 0, c.width, c.height); d.fillStyle = '#fff';
+  d.font = `600 ${sx * 1.65}px "Red Hat Mono", Menlo, Consolas, monospace`; d.textAlign = 'center'; d.textBaseline = 'middle';
+  [...HURUF].forEach((h, i) => {
+    d.save(); d.beginPath(); d.rect(i * sx, 0, sx, sy); d.clip();
+    d.fillText(h, (i + .5) * sx, sy * .54); d.restore();
+  });
+  texHuruf = tekstur(1, texHuruf, gl.NEAREST);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  texSel = tekstur(0, texSel, gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, kol, bar, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.viewport(0, 0, L, H);
+  const u = (n, a, b) => gl.uniform2f(gl.getUniformLocation(prog, n), a, b);
+  u('U', L, H); u('C', sx, sy); u('K', kol, bar);
+}
+function tampilkan() {
+  gl.activeTexture(gl.TEXTURE0);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, kol, bar, gl.RGBA, gl.UNSIGNED_BYTE, sel);
+  const u = t - T;
+  gl.uniform1f(gl.getUniformLocation(prog, 'kilat'), !tenang && u >= 0 && u < .5 ? .16 * (1 - u / .5) ** 2 : 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+// ───────────── suara, dibuat langsung oleh browser ─────────────
+let audio, induk, derau, detikLalu = -1;
+function nyalakanAudio() {
+  try {
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      induk = audio.createGain();
+      const tekan = audio.createDynamicsCompressor();
+      induk.connect(tekan); tekan.connect(audio.destination);
+      derau = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
+      const d = derau.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = acak(-1, 1);
+    }
+    induk.gain.value = adaLagu ? .4 : .8;   // letusan mengalah pada lagu
+    audio.resume()?.catch(() => {});
+  } catch { audio = null; }
+}
+const lagu = $('lagu'); let adaLagu = false;
+lagu.addEventListener('loadedmetadata', () => { adaLagu = true; if (audio) nyalakanAudio(); });
+lagu.volume = .85; lagu.src = LAGU;
+function putarLagu(dariAwal) {
+  if (lagu.error) return;                      // tanpa file lagu, efek suara tetap jalan
+  if (dariAwal) try { lagu.currentTime = MULAI_LAGU; } catch {}
+  lagu.play()?.catch(() => {});
+}
+function bunyi(sumber, kuat, lama, saring, tunda = 0) {
+  const g = audio.createGain(), w = audio.currentTime + tunda;
+  g.gain.setValueAtTime(kuat, w); g.gain.exponentialRampToValueAtTime(.0001, w + lama);
+  if (saring) {
+    const f = audio.createBiquadFilter(); f.type = saring[0]; f.frequency.value = saring[1];
+    sumber.connect(f); f.connect(g);
+  } else sumber.connect(g);
+  g.connect(induk); sumber.start(w); sumber.stop(w + lama);
+}
+function nada(f, kuat, lama, tunda = 0, akhir = f) {
+  const o = audio.createOscillator(), w = audio.currentTime + tunda;
+  o.frequency.setValueAtTime(f, w); o.frequency.exponentialRampToValueAtTime(akhir, w + lama);
+  bunyi(o, kuat, lama, null, tunda);
+}
+let dentumLalu = 0;
+function dentum(radius) {
+  if (!audio || audio.currentTime - dentumLalu < .05) return;
+  dentumLalu = audio.currentTime;
+  const k = Math.min(1, radius / 420), s = () => { const b = audio.createBufferSource(); b.buffer = derau; return b; };
+  bunyi(s(), k * 1.4, 1.1, ['lowpass', 190], .1);
+  nada(95, k * .7, .7, .1, 38);
+  bunyi(s(), k * .05, 1.5, ['highpass', 5200], .5);
+}
+function bunyiJam() {                          // detak 5 detik terakhir, lalu lonceng
+  const d = Math.floor(t - T);
+  if (d === detikLalu) return; detikLalu = d;
+  if (!audio) return;
+  if (d < 0 && d >= -5) nada(880, .22, .13);
+  if (d === 0) [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { nada(f, .22, 2.6, i * .11); nada(f * 2.76, .06, 1.2, i * .11); });
+}
+
+// ───────────── panel: kode asli halaman ini ─────────────
+const KODE = [buatRoket, letuskan, gantiTahun, pantulkan, gambarAdegan].map(String).join('\n\n').split('\n');
+let ketik = 0, baris = -1, awal = 0, elBaris;
+const aman = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const warnai = s => s.replace(/(\/\/.*)|('[^']*')|\b(const|let|function|return|if|for|of|else)\b|(\b\d*\.?\d+\b|\.\d+)|[^]/g,
+  (m, c, q, k, n) => { const j = c ? 'c' : q ? 's' : k ? 'k' : n ? 'n' : ''; return j ? `<i class="${j}">${aman(m)}</i>` : aman(m); });
+function ketikKode(dt) {
+  if ($('panel').hidden || baris >= KODE.length) return;
+  ketik += dt * 95;
+  while (baris < 0 || ketik >= awal + KODE[baris].trim().length + 1) {
+    if (baris >= 0) { elBaris.innerHTML = warnai(KODE[baris]); awal += KODE[baris].trim().length + 1; }
+    if (++baris >= KODE.length) return;
+    elBaris = $('panel').appendChild(document.createElement('div'));
+  }
+  const s = KODE[baris];
+  elBaris.textContent = s.slice(0, s.length - s.trimStart().length + (ketik - awal | 0)) + '▌';
+  $('panel').scrollTop = 1e6;
+}
+
+// ───────────── jalannya acara ─────────────
+function mulai() {
+  t = 0; T = sisaDetik(); berikut = 1.2; jalan = true; puncak = T <= 0;
+}
+function putar(dt) {
+  t += dt; T = t + sisaDetik();
+  if (!puncak && T - t < 1) {                  // letusan besar tepat pukul 00:00:00
+    puncak = true;
+    if (T - t > -3) {
+      buatRoket(T, .5, .41, 560, EMAS, 'willow');
+      buatRoket(T + .15, .16, .31, 300, WARNA[1]); buatRoket(T + .3, .84, .31, 300, WARNA[2]);
+    }
+    berikut = Math.max(berikut, T + 1.1);
+  }
+  while (t > berikut - 1.2) {
+    const umur = berikut - T, meriah = umur > 0 && umur < 20;
+    const jenis = ['bola', 'bola', 'willow', 'cincin'][acak(0, 4) | 0];
+    if (umur > 0 || umur < -3)                 // langit hening sejenak sebelum tengah malam
+      buatRoket(berikut, acak(.1, .9), acak(.16, .5), acak(210, 390), WARNA[acak(0, 6) | 0], jenis);
+    berikut += meriah ? acak(.28, .55) : acak(.7, 1.5);
+  }
+  roket = roket.filter(r => t < r.waktu + r.umur);
+  for (const r of roket) if (!r.bunyi && t >= r.waktu) { r.bunyi = true; dentum(r.radius); }
+  bunyiJam(); ketikKode(dt);
+}
+function tulisJam() {                         // jam asli perangkat pengunjung
+  const w = new Date(), dua = n => String(n).padStart(2, '0');
+  const s = [w.getHours(), w.getMinutes(), w.getSeconds()].map(dua).join(':');
+  if ($('jam').textContent !== s) $('jam').textContent = s;
+}
+let lalu = 0;
+function bingkai(w) {
+  const dt = Math.min(.1, (w - lalu) / 1000 || 0); lalu = w;
+  tulisJam();
+  if (siap && ctxOk) {
+    if (!tenang || jalan) alam += dt;
+    if (jalan) putar(dt); else T = t + sisaDetik();
+    gambarAdegan(); tampilkan();
+  }
+  requestAnimationFrame(bingkai);
+}
+
+// nama penerima diambil dari ujung link: ...#budi-santoso
+function bacaNama() {
+  const h = location.hash.slice(1, 41);
+  const nama = /^[a-z0-9-]+$/i.test(h) ? h.split('-').filter(Boolean).map(k => k[0].toUpperCase() + k.slice(1)).join(' ') : '';
+  $('nama').textContent = [nama && `untuk ${nama}`, PENGIRIM && `dari ${PENGIRIM}`].filter(Boolean).join(', ');
+  $('untuk').textContent = nama ? `Ada ucapan tahun baru untuk ${nama}` : 'Ada ucapan tahun baru untukmu';
+}
+$('ucapan').textContent = PESAN; bacaNama(); addEventListener('hashchange', bacaNama);
+
+$('mulai').onclick = () => { nyalakanAudio(); $('buka').hidden = true; $('nama').hidden = false; $('tombol').hidden = false; mulai(); putarLagu(true); };
+$('lihat').onclick = () => { const p = $('panel'); p.hidden = !p.hidden; $('lihat').textContent = p.hidden ? 'Buka kode' : 'Tutup kode'; };
+let ketukan = 0;
+$('app').addEventListener('pointerdown', e => {
+  if (!jalan || e.target.closest('button')) return;
+  if (++ketukan === 1) { $('harapan').textContent = HARAPAN; $('harapan').classList.add('ada'); }
+  const k = $('adegan').getBoundingClientRect(), dalam = e.target.closest('#adegan');
+  const x = dalam ? (e.clientX - k.left) / k.width : acak(.15, .85);
+  const y = dalam ? Math.min(.8, (e.clientY - k.top) / (k.height * .75)) : acak(.15, .5);
+  // ketukan ke-n meluncurkan n kembang api; yang pertama tepat di titik ketukan
+  const jumlah = Math.max(1, Math.min(ketukan, 30, 100 - roket.length));
+  for (let i = 0; i < jumlah; i++)
+    buatRoket(t + .55 + Math.min(i * .09, 1.6) * (i ? acak(.8, 1.2) : 1),
+      i ? acak(.06, .94) : x, i ? acak(.08, .5) : y,
+      acak(200, 340), WARNA[acak(0, 6) | 0], ['bola', 'bola', 'willow', 'cincin'][acak(0, 4) | 0], .55);
+});
+document.addEventListener('visibilitychange', () => {
+  if (jalan) document.hidden ? lagu.pause() : putarLagu(false);
+  if (audio) document.hidden ? audio.suspend() : audio.resume();
+});
+
+if (!gl) {
+  $('untuk').textContent = 'Browser ini belum mendukung WebGL 2. Coba buka dengan Chrome, Edge, Firefox, atau Safari terbaru.';
+  $('mulai').hidden = true;
+} else {
+  buatProgram();
+  layar.addEventListener('webglcontextlost', e => { e.preventDefault(); ctxOk = false; });
+  layar.addEventListener('webglcontextrestored', () => { texSel = texHuruf = null; buatProgram(); ctxOk = true; susunLatar(); });
+  const pantau = new ResizeObserver(susunLatar); pantau.observe($('adegan'));
+  Promise.all(['900 90px "Red Hat Display"', '600 12px "Red Hat Mono"'].map(f => document.fonts.load(f, '2027'))).then(susunLatar, () => {});
+  requestAnimationFrame(bingkai);
+}
+}
+</script>
+</body>
+</html>
